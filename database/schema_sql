@@ -1,0 +1,87 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS destino (
+    id_destino INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL UNIQUE,
+    pais TEXT NOT NULL,
+    activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS paquete_turistico (
+    id_paquete INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL UNIQUE,
+    descripcion TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS paquete_destino (
+    id_paquete INTEGER NOT NULL,
+    id_destino INTEGER NOT NULL,
+    orden_visita INTEGER NOT NULL CHECK (orden_visita >= 1),
+    PRIMARY KEY (id_paquete, id_destino),
+    UNIQUE (id_paquete, orden_visita),
+    FOREIGN KEY (id_paquete) REFERENCES paquete_turistico(id_paquete) ON DELETE CASCADE,
+    FOREIGN KEY (id_destino) REFERENCES destino(id_destino) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS salida_paquete (
+    id_salida INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_paquete INTEGER NOT NULL,
+    fecha_inicio TEXT NOT NULL,
+    fecha_fin TEXT NOT NULL,
+    precio_persona REAL NOT NULL CHECK (precio_persona > 0),
+    cupo_total INTEGER NOT NULL CHECK (cupo_total > 0),
+    cupo_disponible INTEGER NOT NULL CHECK (cupo_disponible >= 0 AND cupo_disponible <= cupo_total),
+    FOREIGN KEY (id_paquete) REFERENCES paquete_turistico(id_paquete) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS cliente (
+    id_cliente INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre_completo TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS reserva (
+    id_reserva INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_cliente INTEGER NOT NULL,
+    id_salida INTEGER NOT NULL,
+    fecha_reserva TEXT NOT NULL,
+    estado_reserva TEXT NOT NULL DEFAULT 'confirmada' CHECK (estado_reserva IN ('pendiente', 'confirmada', 'cancelada')),
+    precio_unitario_hist REAL NOT NULL CHECK (precio_unitario_hist > 0),
+    FOREIGN KEY (id_cliente) REFERENCES cliente(id_cliente) ON DELETE RESTRICT,
+    FOREIGN KEY (id_salida) REFERENCES salida_paquete(id_salida) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS pasajero (
+    id_pasajero INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre_completo TEXT NOT NULL,
+    documento TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS reserva_pasajero (
+    id_reserva INTEGER NOT NULL,
+    id_pasajero INTEGER NOT NULL,
+    PRIMARY KEY (id_reserva, id_pasajero),
+    FOREIGN KEY (id_reserva) REFERENCES reserva(id_reserva) ON DELETE CASCADE,
+    FOREIGN KEY (id_pasajero) REFERENCES pasajero(id_pasajero) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS etapa_viaje (
+    id_etapa INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_salida INTEGER NOT NULL,
+    orden_etapa INTEGER NOT NULL CHECK (orden_etapa >= 1),
+    nombre_etapa TEXT NOT NULL,
+    UNIQUE (id_salida, orden_etapa),
+    FOREIGN KEY (id_salida) REFERENCES salida_paquete(id_salida) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS avance_etapa (
+    id_avance INTEGER PRIMARY KEY AUTOINCREMENT,
+    id_reserva INTEGER NOT NULL,
+    id_etapa INTEGER NOT NULL,
+    estado_etapa TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado_etapa IN ('pendiente', 'en_curso', 'completada')),
+    fecha_registro TEXT NOT NULL,
+    responsable TEXT NOT NULL,
+    UNIQUE (id_reserva, id_etapa),
+    FOREIGN KEY (id_reserva) REFERENCES reserva(id_reserva) ON DELETE CASCADE,
+    FOREIGN KEY (id_etapa) REFERENCES etapa_viaje(id_etapa) ON DELETE CASCADE
+);
